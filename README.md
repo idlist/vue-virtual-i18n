@@ -14,7 +14,7 @@ This i18n solution is mainly for short sentences. For paragraphs, markdown in Vu
 
 ## It doesn't even have a `package.json`!
 
-That's true: I use it by `git subtree` this module under my other repositories.
+That's true: I use it by `git submodule` this module under my other repositories.
 
 ## Escape hatch
 
