@@ -10,11 +10,9 @@ This is a Vite plugin that uses the same ideology of [Paraglide JS](https://para
 - The pros: Fully customizable logic in my flavor. No more boilerplates.
 - The cons: Bind to Vite (and Vue 3). Not really tested.
 
-This i18n solution is mainly for short sentences. For paragraphs, markdown in Vue (via `unplugin-vue-markdown`) and MDX in Astro (via MDX integration) is used respectively. A different file extension (`.vmd`) is used to avoid MDX importer resolving markdown files that are supposed to be consumed by Vue, while they are still markdown file.
+This i18n solution is mainly for short sentences. For paragraphs, markdown in Vue (via `unplugin-vue-markdown`) and MDX in Astro (via MDX integration) is supposed to be use respectively. A different file extension (`.vmd`) can be use to avoid MDX importer resolving markdown files that are supposed to be consumed by Vue, while they are still markdown file.
 
-## It doesn't even have a `package.json`!
-
-That's true: I use it by `git submodule` this module under my other repositories.
+The plugin does not publish to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories.
 
 ## Escape hatch
 
