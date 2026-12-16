@@ -1,4 +1,10 @@
-import type { InstanceMap, LocaleInstance, MessageContext, Messages, SlotHandlerRecord } from '..'
+import type {
+  InstanceMap,
+  LocaleInstance,
+  MessageContext,
+  Messages,
+  SlotHandlerRecord,
+} from '../index.ts'
 
 export interface JsGeneratorContext {
   instance: LocaleInstance

@@ -1,4 +1,4 @@
-import type { LocaleInstance } from './index'
+import type { LocaleInstance } from './index.ts'
 
 export function joinText(...text: (string | string[])[]): string {
   return text.flat().join('')

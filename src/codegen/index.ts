@@ -1,8 +1,8 @@
-import type { LocaleType } from '..'
-import { code } from '../utils'
-import type { CodeGenerator, DtsGeneratorContext, JsGeneratorContext } from './define'
-import { generatorForStatic } from './static'
-import { generatorForVue } from './vue'
+import type { LocaleType } from '../index.ts'
+import { code } from '../utils.ts'
+import type { CodeGenerator, DtsGeneratorContext, JsGeneratorContext } from './define.ts'
+import { generatorForStatic } from './static.ts'
+import { generatorForVue } from './vue.ts'
 
 const generators: Record<LocaleType, CodeGenerator> = {
   vue: generatorForVue,

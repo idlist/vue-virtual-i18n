@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type SlotToken, type TextToken, tokenize } from './tokenizer'
+import { type SlotToken, type TextToken, tokenize } from './tokenizer.ts'
 
 function text(content: string): TextToken {
   return { type: 'text', text: content }

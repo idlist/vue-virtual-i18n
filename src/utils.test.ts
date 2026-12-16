@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { code, codelines, joinText, rewriteIndent } from './utils'
+import { code, codelines, joinText, rewriteIndent } from './utils.ts'
 
 describe('joinText', () => {
   it('returns an empty string when there is no argument', () => {

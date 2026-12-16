@@ -1,10 +1,10 @@
 import fs, { type Dirent } from 'node:fs'
 import path from 'node:path'
 import { type Logger, normalizePath, type Plugin } from 'vite'
-import { generateDts, generateJs } from './codegen'
-import { numSlot, oneOtherSlot, strSlot, type VirtualI18nSlot } from './slots'
-import { type Token, tokenize } from './tokenizer'
-import { appendNamespace, joinText } from './utils'
+import { generateDts, generateJs } from './codegen/index.ts'
+import { numSlot, oneOtherSlot, strSlot, type VirtualI18nSlot } from './slots.ts'
+import { type Token, tokenize } from './tokenizer.ts'
+import { appendNamespace, joinText } from './utils.ts'
 
 export type LocaleType = 'vue' | 'static'
 

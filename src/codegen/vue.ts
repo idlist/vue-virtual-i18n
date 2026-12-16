@@ -1,13 +1,13 @@
-import type { Messages, SlotHandlerRecord } from '..'
-import { appendNamespace, code, codelines, joinText } from '../utils'
-import { defineGenerator } from './define'
+import type { Messages, SlotHandlerRecord } from '../index.ts'
+import { appendNamespace, code, codelines, joinText } from '../utils.ts'
+import { defineGenerator } from './define.ts'
 
 import {
   generateDtsMessages,
   generateDtsShared,
   generateJsMessageValue,
   generateJsShared,
-} from './shared'
+} from './shared.ts'
 
 function generateJsMessages(
   messages: Messages,

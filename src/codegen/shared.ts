@@ -1,7 +1,7 @@
-import type { Messages, SlotHandlerRecord } from '..'
-import { strSlot } from '../slots'
-import type { Token } from '../tokenizer'
-import { codelines } from '../utils'
+import type { Messages, SlotHandlerRecord } from '../index.ts'
+import { strSlot } from '../slots.ts'
+import type { Token } from '../tokenizer.ts'
+import { codelines } from '../utils.ts'
 
 export function escapeMessage(message: string): string {
   return message
