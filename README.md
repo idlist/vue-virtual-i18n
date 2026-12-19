@@ -12,7 +12,7 @@ This is a Vite plugin that uses the same ideology of [Paraglide JS](https://para
 
 This i18n solution is mainly for short sentences. For paragraphs, markdown in Vue (via `unplugin-vue-markdown`) and MDX in Astro (via MDX integration) is supposed to be use respectively. A different file extension (`.vmd`) can be use to avoid MDX importer resolving markdown files that are supposed to be consumed by Vue, while they are still markdown file.
 
-The plugin does not publish to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories.
+The plugin is not published to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories.
 
 ## Escape hatch
 
