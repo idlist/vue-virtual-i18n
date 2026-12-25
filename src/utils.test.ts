@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { code, codelines, joinText, rewriteIndent } from './utils.ts'
+import type { LocaleInstance } from './index.ts'
+import { appendNamespace, code, codelines, joinText, rewriteIndent } from './utils.ts'
 
 describe('joinText', () => {
   it('returns an empty string when there is no argument', () => {
@@ -166,7 +167,7 @@ describe('codelines', () => {
   it('returns the same output as code without trailing whitespace', () => {
     const template = codelines`
   foo
-  bar  
+  bar
 `
     const expected = '  foo\n  bar'
 
@@ -178,5 +179,27 @@ describe('codelines', () => {
     const expected = '  foo'
 
     expect(template).toBe(expected)
+  })
+})
+
+describe('appendNamespace', () => {
+  it('returns the id as is when it is the root namespace', () => {
+    const instance: LocaleInstance = {
+      namespace: '',
+      type: 'vue',
+      folder: '',
+    }
+
+    expect(appendNamespace('id', instance)).toBe('id')
+  })
+
+  it('appends the namespace to the id', () => {
+    const instance: LocaleInstance = {
+      namespace: 'foo',
+      type: 'vue',
+      folder: '',
+    }
+
+    expect(appendNamespace('id', instance)).toBe('id/foo')
   })
 })
