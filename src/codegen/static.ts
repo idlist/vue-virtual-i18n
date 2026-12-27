@@ -58,11 +58,11 @@ ${key}: (params) => \`${joinText(tmplValues)}\`,
 export const generatorForStatic = defineGenerator({
   js(context) {
     const { messages, slotHandlers, supportedLocales } = context
-    const tmplShards = generateJsShared(supportedLocales)
+    const tmplShared = generateJsShared(supportedLocales)
     const tmplMessages = generateJsMessages(messages, slotHandlers, supportedLocales)
 
     return code`
-${tmplShards}
+${tmplShared}
 
 const messages = {
   ${tmplMessages}
@@ -91,12 +91,12 @@ export function useI18n(locale) {
       const id = appendNamespace(virtualModuleId, instance)
       const messages = messagesPerInstance.get(instance.namespace)!
       const supportedLocales = supportedLocalesPerInstance[instance.namespace]
-      const dtsShards = generateDtsShared(supportedLocales)
+      const dtsShared = generateDtsShared(supportedLocales)
       const dtsMessages = generateDtsMessages(messages, slotHandlers)
 
       dtsModules.push(code`
 declare module '${id}' {
-  ${dtsShards}
+  ${dtsShared}
 
   interface UseVirtualI18nReturn {
     m: {

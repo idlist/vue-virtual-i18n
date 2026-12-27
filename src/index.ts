@@ -398,3 +398,4 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
 }
 
 export default vueVirtualI18n
+export { defineSlot } from './slots.ts'

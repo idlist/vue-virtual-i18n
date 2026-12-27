@@ -17,7 +17,10 @@ export function generateDts(context: DtsGeneratorContext): string {
   const dtsModules: string[] = []
 
   for (const generator of Object.values(generators)) {
-    dtsModules.push(generator.dts(context))
+    const dts = generator.dts(context)
+    if (dts === '') continue
+
+    dtsModules.push(dts)
   }
 
   return code`

@@ -74,14 +74,14 @@ export const m = {
       const id = appendNamespace(virtualModuleId, instance)
       const messages = messagesPerInstance.get(instance.namespace)!
       const supportedLocales = supportedLocalesPerInstance[instance.namespace]
-      const dtsShards = generateDtsShared(supportedLocales)
+      const dtsShared = generateDtsShared(supportedLocales)
       const dtsMessages = generateDtsMessages(messages, slotHandlers)
 
       dtsModules.push(code`
 declare module '${id}' {
   import type { Ref } from 'vue'
 
-  ${dtsShards}
+  ${dtsShared}
 
   export const locale: Ref<SupportedLocale>
 
