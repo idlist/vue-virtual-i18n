@@ -117,7 +117,7 @@ export function generateDtsMessages(messages: Messages, slotHandlers: SlotHandle
       .join(', ')
 
     dtsFunctions.push(codelines`
-${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string,
+${key}: ${paramsDefs ? `(params: { ${paramsDefs} })` : '()'} => string
 `)
   }
 

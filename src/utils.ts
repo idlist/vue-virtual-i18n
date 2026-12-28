@@ -51,7 +51,7 @@ export function code(text: TemplateStringsArray, ...values: unknown[]): string {
     return head + valueLines.join('\n')
   }, '')
 
-  return content.replace(/^\n/, '')
+  return content.replace(/^\n/, '').replace(/\n+$/, '\n')
 }
 
 export function codelines(text: TemplateStringsArray, ...values: unknown[]): string {

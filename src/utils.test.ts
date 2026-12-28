@@ -105,11 +105,30 @@ describe('rewriteIndent', () => {
 })
 
 describe('code', () => {
-  it('removes a single leading newline if present', () => {
+  it('removes a leading newline if present', () => {
     const template = code`
 foo`
     const expected = 'foo'
 
+    expect(template).toBe(expected)
+  })
+
+  it('removes only one leading newline', () => {
+    const template = code`
+
+foo`
+    const expected = `
+foo`
+
+    expect(template).toBe(expected)
+  })
+
+  it('retains at most one trailing newline', () => {
+    const template = code`foo
+
+`
+    const expected = `foo
+`
     expect(template).toBe(expected)
   })
 
