@@ -56,6 +56,7 @@ function getInstanceName(instance: LocaleInstance) {
 
 interface LoadFromEntryResult {
   filePath: string
+  relativePath: string
   lang: string
   json: unknown
 }
@@ -85,33 +86,73 @@ function tryLoadFromEntry(
     return
   }
 
-  // We do not check schema on JSON as it would be a rabbit hole.
-  // Basic checks like `json == null` or `typeof json` are still schema checks.
-  return { filePath: normalizedFilePath, lang, json }
+  return {
+    filePath: normalizedFilePath,
+    relativePath: entry.name,
+    lang,
+    json,
+  }
+}
+
+function validateMessageJson(
+  logger: Logger,
+  scope: string,
+  base: Record<string, string>,
+  json: unknown,
+): Record<string, string> | undefined {
+  let isRecord = true
+  if (json == null) isRecord = false
+  if (typeof json !== 'object') isRecord = false
+  if (Array.isArray(json)) isRecord = false
+
+  if (!isRecord) {
+    logger.warn(`${scope}: the file is not a valid i18n JSON. Skipped.`)
+    return
+  }
+
+  const validated: Record<string, string> = {}
+
+  for (const [key, message] of Object.entries(json as Record<string, unknown>)) {
+    // Verify if the key is valid.
+    if (!validKeyPattern.test(key)) {
+      logger.warn(joinText(
+        `${scope}: key "${key}" is not a valid identifier. `,
+        'Skipped.',
+      ))
+      return
+    }
+
+    // Verify if the message is a string.
+    if (typeof message !== 'string') {
+      logger.warn(joinText(
+        `${scope}: the content of the key "${key}" is not a string. `,
+        'Skipped.',
+      ))
+      continue
+    }
+
+    // Verify if the key already exists.
+    if (Object.hasOwn(base, key)) {
+      logger.warn(joinText(
+        `${scope}: key "${key}" is duplicated across files. `,
+        `The message in this file is discarded.`,
+      ))
+      continue
+    }
+
+    validated[key] = message
+  }
+
+  return validated
 }
 
 function tryTokenizeMessage(
   logger: Logger,
+  scope: string,
   slotHandlers: SlotHandlerRecord,
-  instance: LocaleInstance,
-  lang: string,
   key: string,
-  message: unknown,
+  message: string,
 ) {
-  const hintPrefix = `In ${getInstanceName(instance)} (${lang})`
-
-  // Verify if the key is valid.
-  if (!validKeyPattern.test(key)) {
-    logger.warn(`${hintPrefix}: key "${key}" is not a valid identifier. Skipped.`)
-    return
-  }
-
-  // Verify if the message is a string.
-  if (typeof message !== 'string') {
-    logger.warn(`${hintPrefix}: key "${key}"'s content is not a string. Skipped.`)
-    return
-  }
-
   const tokens = tokenize(message)
   let skipped = false
 
@@ -119,11 +160,13 @@ function tryTokenizeMessage(
   for (const token of tokens) {
     if (token.type !== 'slot') continue
 
+    const scopeWithKey = `${scope}, key "${key}": `
+
     // Verify if the handler exists.
     const handler = slotHandlers[token.slotType]
     if (!handler) {
       logger.warn(joinText(
-        `${hintPrefix}, key "${key}": `,
+        scopeWithKey,
         `slot type "${token.slotType}" is not registered. Falling back to "str".`,
       ))
     }
@@ -131,7 +174,7 @@ function tryTokenizeMessage(
     // Verify if the slot name is a valid key.
     if (!validKeyPattern.test(token.slotName)) {
       logger.warn(joinText(
-        `${hintPrefix}, key "${key}": `,
+        scopeWithKey,
         `slot name "${token.slotName}" is not a valid identifier. Skipped.`,
       ))
       skipped = true
@@ -143,7 +186,7 @@ function tryTokenizeMessage(
     const branchesMissing = handler.branches.filter(name => !token.branches[name])
     if (branchesMissing.length) {
       logger.warn(joinText(
-        `${hintPrefix}, key "${key}": `,
+        scopeWithKey,
         `slot type "${token.slotType}" is missing the branch(es) "`,
         branchesMissing.join('", "'),
         '".',
@@ -167,7 +210,7 @@ function loadMessageContext(
 
   for (const instance of instanceMap.values()) {
     const supportedLocales = new Set<string>()
-    const rawJsons: Record<string, Record<string, unknown>> = {}
+    const rawJsons: Record<string, Record<string, string>> = {}
 
     supportedLocalesPerInstance[instance.namespace] = supportedLocales
     const messages = messagesPerInstance.getOrInsert(instance.namespace, new Map())
@@ -175,7 +218,7 @@ function loadMessageContext(
     const root = path.resolve(configRoot, instance.folder)
     if (!fs.existsSync(root)) {
       logger.warn(joinText(
-        `In ${getInstanceName(instance)} :`,
+        `In ${getInstanceName(instance)}:`,
         `Folder "${instance.folder}" does not exist. Skipped.`,
       ))
       continue
@@ -187,20 +230,30 @@ function loadMessageContext(
       const result = tryLoadFromEntry(logger, instance, entry)
       if (result == null) continue
 
+      const scope = `In ${getInstanceName(instance)} (file "${result.relativePath}")`
       rawJsons[result.lang] ??= {}
-      Object.assign(rawJsons[result.lang], result.json)
 
+      const validated = validateMessageJson(
+        logger,
+        scope,
+        rawJsons[result.lang],
+        result.json,
+      )
+      if (validated == null) continue
+
+      Object.assign(rawJsons[result.lang], validated)
       supportedLocales.add(result.lang)
       filesToWatch.push(result.filePath)
     }
 
     for (const [lang, json] of Object.entries(rawJsons)) {
       for (const [key, message] of Object.entries(json)) {
+        const scope = `In ${getInstanceName(instance)} (${lang})`
+
         const tokens = tryTokenizeMessage(
           logger,
+          scope,
           slotHandlers,
-          instance,
-          lang,
           key,
           message,
         )
