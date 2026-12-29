@@ -85,7 +85,7 @@ function tryLoadFromEntry(
     return
   }
 
-  // We do not check schema on JSON.
+  // We do not check schema on JSON as it would be a rabbit hole.
   // Basic checks like `json == null` or `typeof json` are still schema checks.
   return { filePath: normalizedFilePath, lang, json }
 }
@@ -98,7 +98,7 @@ function tryTokenizeMessage(
   key: string,
   message: unknown,
 ) {
-  const hintPrefix = `In ${getInstanceName(instance)} - "${lang}"`
+  const hintPrefix = `In ${getInstanceName(instance)} (${lang})`
 
   // Verify if the key is valid.
   if (!validKeyPattern.test(key)) {
@@ -113,6 +113,7 @@ function tryTokenizeMessage(
   }
 
   const tokens = tokenize(message)
+  let skipped = false
 
   // Verify slot tokens.
   for (const token of tokens) {
@@ -123,13 +124,22 @@ function tryTokenizeMessage(
     if (!handler) {
       logger.warn(joinText(
         `${hintPrefix}, key "${key}": `,
-        `slot type "${token.slotType}" is not registered.`,
+        `slot type "${token.slotType}" is not registered. Falling back to "str".`,
       ))
-      continue
     }
 
-    // Verify if the branches requried by a slot type is fulfilled.
+    // Verify if the slot name is a valid key.
+    if (!validKeyPattern.test(token.slotName)) {
+      logger.warn(joinText(
+        `${hintPrefix}, key "${key}": `,
+        `slot name "${token.slotName}" is not a valid identifier. Skipped.`,
+      ))
+      skipped = true
+    }
+
     if (!handler.branches) continue
+
+    // Verify if the branches requried by a slot type is fulfilled.
     const branchesMissing = handler.branches.filter(name => !token.branches[name])
     if (branchesMissing.length) {
       logger.warn(joinText(
@@ -141,6 +151,7 @@ function tryTokenizeMessage(
     }
   }
 
+  if (skipped) return
   return tokens
 }
 
