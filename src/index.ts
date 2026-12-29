@@ -56,21 +56,20 @@ function getInstanceName(instance: LocaleInstance) {
 
 interface LoadFromEntryResult {
   filePath: string
-  relativePath: string
   lang: string
   json: unknown
 }
 
 function tryLoadFromEntry(
   logger: Logger,
-  instance: LocaleInstance,
+  scope: string,
   entry: Dirent,
 ): LoadFromEntryResult | undefined {
   if (!entry.isFile()) return
   if (!entry.name.endsWith('.json')) return
 
-  const fileName = path.parse(entry.name).name
-  const lang = fileName.includes('.') ? fileName.split('.').at(-1)! : fileName
+  const fileBase = path.parse(entry.name).name
+  const lang = fileBase.includes('.') ? fileBase.split('.').at(-1)! : fileBase
 
   const filePath = path.resolve(entry.parentPath, entry.name)
   const normalizedFilePath = normalizePath(filePath)
@@ -79,16 +78,12 @@ function tryLoadFromEntry(
   try {
     json = JSON.parse(fs.readFileSync(filePath, 'utf8'))
   } catch {
-    logger.warn(joinText(
-      `In ${getInstanceName(instance)}: `,
-      `File ${normalizedFilePath} is not a valid JSON. Skipped.`,
-    ))
+    logger.warn(`${scope}: Cannot parse the file. Skipped.`)
     return
   }
 
   return {
     filePath: normalizedFilePath,
-    relativePath: entry.name,
     lang,
     json,
   }
@@ -180,7 +175,7 @@ function tryTokenizeMessage(
       skipped = true
     }
 
-    if (!handler.branches) continue
+    if (!handler?.branches) continue
 
     // Verify if the branches requried by a slot type is fulfilled.
     const branchesMissing = handler.branches.filter(name => !token.branches[name])
@@ -227,11 +222,12 @@ function loadMessageContext(
     const entries = fs.readdirSync(root, { recursive: true, withFileTypes: true })
 
     for (const entry of entries) {
-      const result = tryLoadFromEntry(logger, instance, entry)
+      const scope = `In ${getInstanceName(instance)} (file "${entry.name}")`
+
+      const result = tryLoadFromEntry(logger, scope, entry)
       if (result == null) continue
 
-      const scope = `In ${getInstanceName(instance)} (file "${result.relativePath}")`
-      rawJsons[result.lang] ??= {}
+      filesToWatch.push(result.filePath)
 
       const validated = validateMessageJson(
         logger,
@@ -241,9 +237,9 @@ function loadMessageContext(
       )
       if (validated == null) continue
 
+      rawJsons[result.lang] ??= {}
       Object.assign(rawJsons[result.lang], validated)
       supportedLocales.add(result.lang)
-      filesToWatch.push(result.filePath)
     }
 
     for (const [lang, json] of Object.entries(rawJsons)) {
@@ -355,7 +351,9 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
     }
   }
 
-  const emitDts = (dts: string) => {
+  const updateContext = () => {
+    context = loadMessageContext(logger, configRoot, instanceMap, slotHandlers)
+    const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
     fs.mkdirSync(path.dirname(dtsFullPath), { recursive: true })
     fs.writeFileSync(dtsFullPath, dts, 'utf8')
   }
@@ -371,10 +369,10 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
 
       const dtsPath = options.dtsEmitPath ?? defaultDtsEmitPath
       dtsFullPath = path.resolve(configRoot, dtsPath)
+    },
 
-      context = loadMessageContext(logger, configRoot, instanceMap, slotHandlers)
-      const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
-      emitDts(dts)
+    buildStart() {
+      updateContext()
     },
 
     resolveId(id) {
@@ -440,9 +438,7 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
 
       if (timestamp !== lastTimestamp) {
         lastTimestamp = timestamp
-        context = loadMessageContext(logger, configRoot, instanceMap, slotHandlers)
-        const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
-        emitDts(dts)
+        updateContext()
       }
 
       const modulesToInvalidate = []
