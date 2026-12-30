@@ -13,6 +13,7 @@ function generateJsMessages(
   messages: Messages,
   slotHandlers: SlotHandlerRecord,
   supportedLocales: Set<string>,
+  fallbackLocale: false | string,
 ) {
   // The shape of the generated JS will be
   // Record<Locale, Record<key: string, VirtualMessage>>.
@@ -24,21 +25,32 @@ function generateJsMessages(
   }
 
   for (const [key, langTokensRecord] of messages.entries()) {
+    const missingLangs = new Set<string>()
+    let tmplFallback: string | null = null
+
     for (const lang of supportedLocales) {
       const tokens = langTokensRecord[lang]
 
       if (tokens == null) {
-        tmplLocalesRecord[lang].push(codelines`
-${key}: () => '${key}',
-`)
+        missingLangs.add(lang)
         continue
       }
 
       const tmplValues = generateJsMessageValue(slotHandlers, key, tokens)
+      const tmplInterp = `\`${joinText(tmplValues)}\``
 
       tmplLocalesRecord[lang].push(codelines`
-${key}: (params) => \`${joinText(tmplValues)}\`,
+${key}: (params) => ${tmplInterp},
   `)
+      if (fallbackLocale === lang) {
+        tmplFallback = tmplInterp
+      }
+    }
+
+    for (const lang of missingLangs) {
+      tmplLocalesRecord[lang].push(codelines`
+${key}: (params) => ${tmplFallback ?? `'${key}'`},
+`)
     }
   }
 
@@ -57,9 +69,20 @@ ${key}: (params) => \`${joinText(tmplValues)}\`,
 
 export const generatorForStatic = defineGenerator({
   js(context) {
-    const { messages, slotHandlers, supportedLocales } = context
+    const {
+      instance,
+      messages,
+      slotHandlers,
+      supportedLocales,
+    } = context
+
     const tmplShared = generateJsShared(supportedLocales)
-    const tmplMessages = generateJsMessages(messages, slotHandlers, supportedLocales)
+    const tmplMessages = generateJsMessages(
+      messages,
+      slotHandlers,
+      supportedLocales,
+      instance.fallbackLocale,
+    )
 
     return code`
 ${tmplShared}

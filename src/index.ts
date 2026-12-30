@@ -42,12 +42,6 @@ export type MessagesPerInstance = Map<string, Messages>
 export type InstanceMap = Map<string, LocaleInstance>
 export type SlotHandlerRecord = Record<string, VirtualI18nSlot>
 
-export interface MessageContext {
-  supportedLocalesPerInstance: SupportedLocalesPerInstance
-  messagesPerInstance: MessagesPerInstance
-  filesToWatch: string[]
-}
-
 const defaultDtsEmitPath = 'virtual-i18n.d.ts'
 
 const validKeyPattern = /^[A-Za-z_$][\w$]*$/
@@ -132,7 +126,7 @@ function validateMessageJson(
         `${scope}: key "${key}" is not a valid identifier. `,
         'Skipped.',
       ))
-      return
+      continue
     }
 
     // Verify if the message is a string.

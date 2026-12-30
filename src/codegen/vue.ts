@@ -12,25 +12,32 @@ import {
 function generateJsMessages(
   messages: Messages,
   slotHandlers: SlotHandlerRecord,
+  fallbackLocale: false | string,
 ) {
   const tmplFunctions: string[] = []
 
   for (const [key, langTokensRecord] of messages.entries()) {
     const tmplBranches: string[] = []
+    let tmplFallback: string | null = null
 
     for (const [lang, tokens] of Object.entries(langTokensRecord)) {
       const tmplValues = generateJsMessageValue(slotHandlers, key, tokens)
+      const tmplInterp = `\`${joinText(tmplValues)}\``
 
       tmplBranches.push(codelines`
-case '${lang}': return \`${joinText(tmplValues)}\`
+case '${lang}': return ${tmplInterp}
 `)
+
+      if (lang === fallbackLocale) {
+        tmplFallback = tmplInterp
+      }
     }
 
     tmplFunctions.push(codelines`
 ${key}: (params) => {
   switch (locale.value) {
     ${tmplBranches}
-    default: return '${key}'
+    default: return ${tmplFallback ?? `'${key}'`}
   }
 },
 `)
@@ -41,9 +48,15 @@ ${key}: (params) => {
 
 export const generatorForVue = defineGenerator({
   js(context) {
-    const { instance, messages, slotHandlers, supportedLocales } = context
+    const {
+      instance,
+      messages,
+      slotHandlers,
+      supportedLocales,
+    } = context
+
     const tmplShared = generateJsShared(supportedLocales)
-    const tmplMessages = generateJsMessages(messages, slotHandlers)
+    const tmplMessages = generateJsMessages(messages, slotHandlers, instance.fallbackLocale)
     const tmplLocale = instance.defaultLocale!
 
     return code`
@@ -66,6 +79,7 @@ export const m = {
       instanceMap,
       slotHandlers,
     } = context
+
     const dtsModules: string[] = []
 
     for (const instance of instanceMap.values()) {
