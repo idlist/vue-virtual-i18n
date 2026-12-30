@@ -12,6 +12,7 @@ interface LocaleOptions {
   type?: LocaleType
   folder: string
   defaultLocale?: string
+  fallbackLocale?: false | string
 }
 
 interface InstanceOptions extends LocaleOptions {
@@ -29,6 +30,7 @@ export interface LocaleInstance {
   type: LocaleType
   folder: string
   defaultLocale?: string
+  fallbackLocale: false | string
 }
 
 export type SupportedLocalesPerInstance = Record<string, Set<string>>
@@ -289,6 +291,7 @@ function resolveInstances(logger: Logger, options: PluginOptions) {
         type,
         folder: options.folder,
         defaultLocale: options.defaultLocale,
+        fallbackLocale: options.fallbackLocale ?? false,
         namespace: '',
       })
     }
@@ -318,8 +321,11 @@ function resolveInstances(logger: Logger, options: PluginOptions) {
       }
 
       instanceMap.set(instance.namespace, {
-        ...instance,
         type,
+        folder: instance.folder,
+        defaultLocale: instance.defaultLocale,
+        fallbackLocale: instance.fallbackLocale ?? false,
+        namespace: instance.namespace,
       })
     }
   }
