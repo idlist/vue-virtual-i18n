@@ -1,9 +1,10 @@
 import type {
   InstanceMap,
   LocaleInstance,
-  MessageContext,
   Messages,
+  MessagesPerInstance,
   SlotHandlerRecord,
+  SupportedLocalesPerInstance,
 } from '../index.ts'
 
 export interface JsGeneratorContext {
@@ -13,10 +14,12 @@ export interface JsGeneratorContext {
   supportedLocales: Set<string>
 }
 
-export interface DtsGeneratorContext extends MessageContext {
+export interface DtsGeneratorContext {
   virtualModuleId: string
   instanceMap: InstanceMap
   slotHandlers: SlotHandlerRecord
+  supportedLocalesPerInstance: SupportedLocalesPerInstance
+  messagesPerInstance: MessagesPerInstance
 }
 
 export interface CodeGenerator {

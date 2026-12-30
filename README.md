@@ -14,6 +14,10 @@ The plugin supports reactive i18n for Vue and static i18n for SSG or other non-r
 
 The plugin is not published to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories. I may consider publishing if there's someone other than me is interested in this plugin, but not now.
 
+## Requirement
+
+Node.js 26, as `Map.getOrInsert()` is used.
+
 ## Design choices
 
 ### The plugin does not support nested keys.
