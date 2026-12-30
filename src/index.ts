@@ -1,4 +1,4 @@
-import fs, { type Dirent } from 'node:fs'
+import fs from 'node:fs'
 import path from 'node:path'
 import { type Logger, normalizePath, type Plugin } from 'vite'
 import { generateDts, generateJs } from './codegen/index.ts'
@@ -104,41 +104,6 @@ function getLocaleFiles(
   return localeFiles
 }
 
-interface LoadFromEntryResult {
-  filePath: string
-  lang: string
-  json: unknown
-}
-
-function tryLoadFromEntry(
-  logger: Logger,
-  scope: string,
-  entry: Dirent,
-): LoadFromEntryResult | undefined {
-  if (!entry.isFile()) return
-  if (!entry.name.endsWith('.json')) return
-
-  const fileBase = path.parse(entry.name).name
-  const lang = fileBase.includes('.') ? fileBase.split('.').at(-1)! : fileBase
-
-  const filePath = path.resolve(entry.parentPath, entry.name)
-  const normalizedFilePath = normalizePath(filePath)
-  let json: unknown
-
-  try {
-    json = JSON.parse(fs.readFileSync(filePath, 'utf8'))
-  } catch {
-    logger.warn(`${scope}: Cannot parse the file. Skipped.`)
-    return
-  }
-
-  return {
-    filePath: normalizedFilePath,
-    lang,
-    json,
-  }
-}
-
 function validateMessageJson(
   logger: Logger,
   scope: string,
@@ -180,58 +145,6 @@ function validateMessageJson(
     // Verify if the key already exists.
     const langTokensRecord = previousMessages.get(key)
     if (langTokensRecord != null && Object.hasOwn(langTokensRecord, lang)) {
-      logger.warn(joinText(
-        `${scope}: key "${key}" is duplicated across files. `,
-        `The message in this file is discarded.`,
-      ))
-      continue
-    }
-
-    validated[key] = message
-  }
-
-  return validated
-}
-
-function validateMessageJsonOld(
-  logger: Logger,
-  scope: string,
-  base: Record<string, string>,
-  json: unknown,
-): Record<string, string> | undefined {
-  let isRecord = true
-  if (json == null) isRecord = false
-  if (typeof json !== 'object') isRecord = false
-  if (Array.isArray(json)) isRecord = false
-
-  if (!isRecord) {
-    logger.warn(`${scope}: the file is not a valid i18n JSON. Skipped.`)
-    return
-  }
-
-  const validated: Record<string, string> = {}
-
-  for (const [key, message] of Object.entries(json as Record<string, unknown>)) {
-    // Verify if the key is valid.
-    if (!validKeyPattern.test(key)) {
-      logger.warn(joinText(
-        `${scope}: key "${key}" is not a valid identifier. `,
-        'Skipped.',
-      ))
-      return
-    }
-
-    // Verify if the message is a string.
-    if (typeof message !== 'string') {
-      logger.warn(joinText(
-        `${scope}: the content of the key "${key}" is not a string. `,
-        'Skipped.',
-      ))
-      continue
-    }
-
-    // Verify if the key already exists.
-    if (Object.hasOwn(base, key)) {
       logger.warn(joinText(
         `${scope}: key "${key}" is duplicated across files. `,
         `The message in this file is discarded.`,
@@ -311,6 +224,11 @@ function loadMessages(
   const supportedLocalesPerInstance: SupportedLocalesPerInstance = {}
   const messagesPerInstance: MessagesPerInstance = new Map()
 
+  for (const instance of instanceMap.values()) {
+    supportedLocalesPerInstance[instance.namespace] = new Set()
+    messagesPerInstance.set(instance.namespace, new Map())
+  }
+
   for (const file of localeFiles) {
     const instance = instanceMap.get(file.namespace)
     if (instance == null) continue
@@ -325,12 +243,10 @@ function loadMessages(
       continue
     }
 
-    const messages = messagesPerInstance.getOrInsert(instance.namespace, new Map())
-
+    const messages = messagesPerInstance.get(instance.namespace)!
     const validated = validateMessageJson(logger, scope, messages, json, file.lang)
     if (validated == null) continue
 
-    supportedLocalesPerInstance[instance.namespace] ??= new Set()
     const supportedLocales = supportedLocalesPerInstance[instance.namespace]
     supportedLocales.add(file.lang)
 
@@ -352,81 +268,6 @@ function loadMessages(
   return {
     supportedLocalesPerInstance,
     messagesPerInstance,
-  }
-}
-
-function loadMessageContextOld(
-  logger: Logger,
-  configRoot: string,
-  instanceMap: InstanceMap,
-  slotHandlers: SlotHandlerRecord,
-): MessageContext {
-  const supportedLocalesPerInstance: SupportedLocalesPerInstance = {}
-  const messagesPerInstance: MessagesPerInstance = new Map()
-  const filesToWatch: string[] = []
-
-  for (const instance of instanceMap.values()) {
-    const supportedLocales = new Set<string>()
-    const rawJsons: Record<string, Record<string, string>> = {}
-
-    supportedLocalesPerInstance[instance.namespace] = supportedLocales
-    const messages = messagesPerInstance.getOrInsert(instance.namespace, new Map())
-
-    const root = path.resolve(configRoot, instance.folder)
-    if (!fs.existsSync(root)) {
-      logger.warn(joinText(
-        `In ${getInstanceName(instance)}:`,
-        `Folder "${instance.folder}" does not exist. Skipped.`,
-      ))
-      continue
-    }
-
-    const entries = fs.readdirSync(root, { recursive: true, withFileTypes: true })
-
-    for (const entry of entries) {
-      const scope = `In ${getInstanceName(instance)} (file "${entry.name}")`
-
-      const result = tryLoadFromEntry(logger, scope, entry)
-      if (result == null) continue
-
-      filesToWatch.push(result.filePath)
-
-      rawJsons[result.lang] ??= {}
-      const validated = validateMessageJsonOld(
-        logger,
-        scope,
-        rawJsons[result.lang],
-        result.json,
-      )
-      if (validated == null) continue
-
-      Object.assign(rawJsons[result.lang], validated)
-      supportedLocales.add(result.lang)
-    }
-
-    for (const [lang, json] of Object.entries(rawJsons)) {
-      for (const [key, message] of Object.entries(json)) {
-        const scope = `In ${getInstanceName(instance)} (${lang})`
-
-        const tokens = tryTokenizeMessage(
-          logger,
-          scope,
-          slotHandlers,
-          key,
-          message,
-        )
-        if (tokens == null) continue
-
-        const langTokensMap = messages.getOrInsert(key, {})
-        langTokensMap[lang] = tokens
-      }
-    }
-  }
-
-  return {
-    supportedLocalesPerInstance,
-    messagesPerInstance,
-    filesToWatch,
   }
 }
 
@@ -498,13 +339,12 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
   let configRoot = ''
   let dtsFullPath = ''
 
-  // let context: MessageContext | null = null
   let instanceMap: InstanceMap = new Map()
   let localeFiles: LocaleFileInfo[] = []
-  const watchedFilePaths = new Set<string>()
   let supportedLocalesPerInstance: SupportedLocalesPerInstance = {}
   let messagesPerInstance: MessagesPerInstance = new Map()
 
+  const watchedFilePaths = new Set<string>()
   let lastTimestamp = -1
 
   // Setup slot handlers.
@@ -518,13 +358,6 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
       slotHandlers[handler.id] = handler
     }
   }
-
-  // const updateContextOld = () => {
-  //   context = loadMessageContextOld(logger, configRoot, instanceMap, slotHandlers)
-  //   const dts = generateDts({ virtualModuleId, instanceMap, slotHandlers, ...context })
-  //   fs.mkdirSync(path.dirname(dtsFullPath), { recursive: true })
-  //   fs.writeFileSync(dtsFullPath, dts, 'utf8')
-  // }
 
   const updateMessages = () => {
     const result = loadMessages(logger, instanceMap, slotHandlers, localeFiles)
@@ -619,8 +452,8 @@ function vueVirtualI18n(options: PluginOptions): Plugin {
     },
 
     hotUpdate({ file, timestamp }) {
-      const fullPath = normalizePath(path.resolve(configRoot, file))
-      if (!watchedFilePaths.has(fullPath)) return
+      const filePath = normalizePath(path.resolve(configRoot, file))
+      if (!watchedFilePaths.has(filePath)) return
 
       if (timestamp !== lastTimestamp) {
         lastTimestamp = timestamp

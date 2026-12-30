@@ -12,7 +12,7 @@ This is a Vite plugin that uses the same ideology of Inlang + [Paraglide JS](htt
 
 The plugin supports reactive i18n for Vue and static i18n for SSG or other non-reactive situations. This i18n solution is mainly for UI and short sentences. For paragraphs, consider setting up more module-based solutions.
 
-The plugin is not published to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories. I may consider publishing if there's someone other than me is interested in this plugin, but not now.
+The plugin is **not** published to npm and thus does not have a transpiling pipeline. I use it by `git submodule` this module under my other repositories. I may consider publishing if there's someone other than me is interested in this plugin, but not now.
 
 ## Requirement
 
@@ -30,7 +30,7 @@ The reason is the same as the one with nested keys. Also, only the second-last s
 
 ### The plugin does not detect missing keys in language files.
 
-If this feature is to be realized, it should be a CLI command instead of runtime logging. Otherwise you'll be facing lots of warning messages again and again. Though at this time I do not plan to introduce a CLI.
+If this feature is to be implemented, it should be a CLI command instead of runtime logging. Otherwise you'll be facing lots of warning messages again and again. Though at this time I do not plan to introduce a CLI.
 
 ### The plugin does not watch newly-added locale files.
 
